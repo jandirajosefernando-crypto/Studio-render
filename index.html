@@ -246,12 +246,14 @@ if(!ai&&!g){msg.textContent='A IA não está disponível agora.';return}
 const ideia=$('ideia').value.trim();
 if(!ideia&&!foto){msg.textContent='Descreva o vídeo ou envie uma referência.';return}
 btn.disabled=true;msg.textContent='A IA está pensando...';
+const barra=document.createElement('progress');barra.max=100;barra.value=0;barra.style.cssText='display:block;width:100%;height:14px;margin:8px 0';btn.insertAdjacentElement('afterend',barra);
+const t0=Date.now(),relogio=setInterval(()=>{const seg=(Date.now()-t0)/1000;barra.value=95*(1-Math.exp(-seg/12));msg.textContent='A IA está pensando... '+Math.floor(seg)+' s'},200);
 try{
 const r=await (g?window.gemini.json:ai.json)('Você ajusta um editor de thumbnails de Minecraft. Vídeo: '+JSON.stringify(ideia)+'. '+(foto?'A imagem é uma referência de estilo: siga cores e clima, sem copiar texto, marca ou personagem. ':'')+'Responda só com JSON: {"txt":título curto em português com até 4 palavras,"txtc":"#rrggbb","bg1":"#rrggbb","bg2":"#rrggbb","outc":"#rrggbb","glowc":"#rrggbb","out":0-20,"glow":0-80,"bri":50-160,"con":50-170,"sat":0-220,"vig":0-90,"blur":0-20,"pose":0 parado,1 andando,2 acenando,3 comemorando}',foto?{images:foto}:{});
 for(const k of ['txt','txtc','bg1','bg2','outc','glowc','out','glow','bri','con','sat','vig','blur','pose']){const v=r?.[k],e=$(k);if(v==null)continue;if(e.type==='color'&&!/^#[0-9a-f]{6}$/i.test(v))continue;e.value=String(v)}
-skin?render3d():draw();msg.textContent='Pronto. Ajuste o que quiser nas outras abas.';
+clearInterval(relogio);barra.value=100;skin?render3d():draw();msg.textContent='Pronto. Ajuste o que quiser nas outras abas.';
 }catch(e){msg.textContent=e.gemini?e.gemini:e.code==='rate_limited'?'Limite de uso atingido. Tente mais tarde.':'A IA não respondeu. Toque para tentar de novo.'}
-btn.disabled=false};
+clearInterval(relogio);setTimeout(()=>barra.remove(),600);btn.disabled=false};
 })();
 </script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap">
