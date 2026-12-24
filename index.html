@@ -242,7 +242,7 @@ window.claude?.use('sample').then(a=>ai=a);
 ref.onchange=()=>{foto=ref.files[0]||null;msg.textContent=foto?'Referência escolhida.':''};
 btn.onclick=async()=>{
 const g=window.gemini.chave();
-if(!ai&&!g){msg.textContent='Coloque o Worker ou a chave do Gemini na aba IA.';return}
+if(!ai&&!g){msg.textContent='A IA não está disponível agora.';return}
 const ideia=$('ideia').value.trim();
 if(!ideia&&!foto){msg.textContent='Descreva o vídeo ou envie uma referência.';return}
 btn.disabled=true;msg.textContent='A IA está pensando...';
@@ -578,22 +578,15 @@ draw();
 })();
 </script>
 <script>
-(()=>{const painel=$('ia').closest('.painel'),box=document.createElement('div');
-box.innerHTML='<label>Endereço do Worker<input type="text" id="gurl" placeholder="https://nome.usuario.workers.dev"></label><label>Senha do Worker<input type="password" id="gsenha"></label><label>Chave da API do Gemini<input type="password" id="gkey" autocomplete="off"></label><label class="fx"><input type="checkbox" id="gsalva">Lembrar neste aparelho</label><label>Modelo<input type="text" id="gmod" value="gemini-flash-latest"></label><p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:inherit">Criar chave no Google AI Studio</a></p>';
-painel.prepend(box);
-try{const k=localStorage.getItem('gkey');if(k){$('gkey').value=k;$('gsalva').checked=true}}catch(e){}
-const guarda=()=>{try{$('gsalva').checked?localStorage.setItem('gkey',$('gkey').value.trim()):localStorage.removeItem('gkey')}catch(e){}};
-$('gkey').oninput=$('gsalva').onchange=guarda;
+(()=>{const URL_IA='https://tiny-surf-a2f5.jandirajosefernando.workers.dev';
 const erro=t=>Object.assign(new Error(t),{gemini:t});
 const b64=file=>new Promise((ok,no)=>{const l=new FileReader();l.onload=()=>ok(l.result.split(',')[1]);l.onerror=no;l.readAsDataURL(file)});
-const url=()=>$('gurl').value.trim();
-['gurl','gsenha'].forEach(id=>{try{$(id).value=localStorage.getItem(id)||''}catch(e){}$(id).oninput=()=>{try{localStorage.setItem(id,$(id).value.trim())}catch(e){}}});
-window.gemini.chave=()=>url()||$('gkey').value.trim();
+try{['gkey','gsenha','gurl'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+window.gemini.chave=()=>window.claude?'':URL_IA;
 window.gemini.json=async(texto,opts)=>{const parts=[{text:texto}],img=opts&&opts.images;if(img)parts.push({inline_data:{mime_type:img.type||'image/jpeg',data:await b64(img)}});
-let res;try{res=await fetch(url()?url():'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent($('gmod').value.trim())+':generateContent',{method:'POST',headers:url()?{'Content-Type':'application/json','x-senha':$('gsenha').value.trim()}:{'Content-Type':'application/json','x-goog-api-key':$('gkey').value.trim()},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json'}})})}catch(e){throw erro('Sem conexão com o Gemini. Verifique a internet.')}
-if(res.status===401&&url())throw erro('Senha do Worker errada.');
-if(!res.ok)throw erro(res.status===429?'Limite do Gemini atingido. Tente mais tarde.':res.status===404?'Modelo não encontrado. Troque o nome no campo Modelo.':res.status===400||res.status===403?'O Gemini recusou o pedido. Confira a chave.':'Erro do Gemini ('+res.status+'). Tente de novo.');
-const j=await res.json();try{return JSON.parse(j.candidates[0].content.parts.map(q=>q.text||'').join(''))}catch(e){throw erro('O Gemini respondeu algo inesperado. Tente de novo.')}};
+let res;try{res=await fetch(URL_IA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts}]})})}catch(e){throw erro('Não consegui falar com a IA. Verifique a internet.')}
+if(!res.ok){const d=(await res.text().catch(()=>'')).slice(0,120);throw erro(res.status===429?'Limite do Gemini atingido. Tente mais tarde.':'A IA respondeu com erro '+res.status+(d?': '+d:'.'))}
+try{const r=await res.json();return JSON.parse(r.candidates[0].content.parts.map(q=>q.text||'').join(''))}catch(e){throw erro('A IA respondeu algo inesperado. Tente de novo.')}};
 })();
 </script>
 </body>
